@@ -1,217 +1,72 @@
-# Camput Festival Kiosk
+# 🌽 Campus Festival Kiosk
 
-Camput Festival Kiosk is a Spring Boot web application for a corn menu ordering and waiting-number flow. The app includes customer-facing menu pages, order APIs, waiting-ticket logic, and a cook dashboard for managing prepared and picked-up orders.
+> A mobile ordering + waiting-number system I built solo for a campus festival food booth.
+> 축제 부스용 모바일 주문·대기번호·주방 관리 웹 서비스 (1인 개발)
 
-## Screenshots
+![Java](https://img.shields.io/badge/Java_8-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot_2.7-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![Thymeleaf](https://img.shields.io/badge/Thymeleaf-005F0F?style=flat-square&logo=thymeleaf&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white)
 
-Add screenshots to `docs/screenshots/` and replace the placeholder paths below.
+**Period:** May 2026 · **Role:** solo (design, backend, frontend, deployment)
 
-### Customer Menu
+Built the core flow in one day before the festival, then ran it at our booth for 3 days (₩1.23M in sales).
 
-![Customer menu screenshot](docs/screenshots/customer-menu.png)
+## Why
 
-> TODO: Add a screenshot of `/menu`.
+Paper tickets and shouting numbers don't scale at a busy festival booth. Customers order from their phone, get a waiting number once paid, and staff run the kitchen from one dashboard — and can text the customer when the food is ready.
 
-### Waiting Number
+| Customer menu | Waiting number | Kitchen dashboard | Pickup SMS |
+|---|---|---|---|
+| <img src="docs/screenshots/customer-menu.png" width="200"> | <img src="docs/screenshots/waiting-number.png" width="200"> | <img src="docs/screenshots/cook-dashboard.png" width="200"> | <img src="docs/screenshots/customer-message.png" width="200"> |
 
-![Waiting number screenshot](docs/screenshots/waiting-number.png)
+## How it works
 
-> TODO: Add a screenshot after an order is paid and a waiting number is created.
-
-### Cook Dashboard
-
-![Cook dashboard screenshot](docs/screenshots/cook-dashboard.png)
-
-> TODO: Add a screenshot of `/cook`.
-
-### Customer Message
-
-![Customer message screenshot](docs/screenshots/customer-message.png)
-
-From the `/cook` dashboard, staff can press the "조리완" action when an order is finished. The web app opens the phone's default message app on iPhone or Android with the customer's phone number and a prepared pickup message filled in, so staff can quickly notify the customer that the order is ready.
-
-## Tech Stack
-
-### Frontend
-
-- Thymeleaf templates
-- HTML, CSS, and JavaScript
-- Static image assets served by Spring Boot
-- Main pages in `src/main/resources/templates`
-- Static files in `src/main/resources/static`
-
-### Backend
-
-- Java 8
-- Spring Boot 2.7.18
-- Gradle
-- Spring MVC
-- Spring Data JPA
-- MySQL
-- Springdoc OpenAPI UI
-- WAR packaging for Tomcat deployment
-
-## Project Structure
-
-```text
-Camput Festival Kiosk/
-|-- src/
-|   |-- main/
-|   |   |-- java/com/csee/hgu/menu/
-|   |   |   |-- api/
-|   |   |   |-- cook/
-|   |   |   |-- order/
-|   |   |   |-- waiting/
-|   |   |   |-- HomeController.java
-|   |   |   |-- HelloController.java
-|   |   |   |-- MileageApplication.java
-|   |   |   `-- ServletInitializer.java
-|   |   `-- resources/
-|   |       |-- static/
-|   |       |-- templates/
-|   |       `-- application.yml
-|   `-- test/
-|-- docs/
-|   |-- MENU_DB.sql
-|   `-- screenshots/
-|-- build.gradle
-|-- settings.gradle
-|-- gradlew
-|-- gradlew.bat
-`-- README.md
+```
+Customer (/menu)          Staff (/cook)
+     │ POST /api/orders
+     ▼
+ PENDING_PAYMENT ──(staff confirms payment)──▶ PAID
+                                               │ issues waiting ticket
+                                               ▼
+ ISSUED ─▶ CONFIRMED ─▶ COOKED ─▶ PICKED_UP
+                           │
+                           └─ "조리완" opens the phone's SMS app with the
+                              customer's number + a pickup message pre-filled
 ```
 
-## Features
+- Orders with toppings (`Order → OrderItem → OrderItemTopping`), transactional state changes
+- Tickets can be **reopened** if picked up by mistake
+- **Revenue** view for the booth (`GET /api/cook/revenue`)
+- Global API exception handler with a consistent error body
 
-- Customer menu and ordering flow
-- Menu options for sizes, sets, toppings, and drinks
-- Order creation and payment confirmation APIs
-- Automatic waiting-number creation after payment
-- Waiting-ticket confirmation with optional phone number
-- Cook dashboard for confirmed, cooked, and picked-up tickets
-- Customer message handoff from the cook dashboard to the phone's SMS app
-- Revenue summary endpoint
-- Database schema/reference SQL in `docs/MENU_DB.sql`
+## API
 
-## Pages
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/orders` | Create order |
+| `GET` | `/api/orders/{orderId}` | Order detail |
+| `POST` | `/api/orders/{orderId}/paid` | Mark paid → issue waiting ticket |
+| `GET` | `/api/waiting/current` · `/api/waiting/pending-count` | Current number / queue size |
+| `POST` | `/api/waiting/{ticketId}/confirm` | Kitchen accepts ticket |
+| `GET` | `/api/cook/tickets` | Kitchen board |
+| `POST` | `/api/cook/tickets/{id}/cooked` · `/picked-up` · `/reopen` | Ticket transitions |
+| `GET` | `/api/cook/revenue` | Sales summary |
 
-| Route   | Description                  |
-| ------- | ---------------------------- |
-| `/`     | Home page                    |
-| `/menu` | Customer menu and order page |
-| `/cook` | Cook dashboard               |
+Swagger UI: `/swagger-ui/index.html`
 
-## API Endpoints
-
-| Method | Endpoint                                 | Description                                                 |
-| ------ | ---------------------------------------- | ----------------------------------------------------------- |
-| `GET`  | `/hello`                                 | Simple backend health/demo response                         |
-| `POST` | `/api/orders`                            | Create a new order                                          |
-| `POST` | `/api/orders/{orderId}/paid`             | Mark an order as paid and create a waiting ticket           |
-| `GET`  | `/api/orders/{orderId}`                  | Fetch an order for testing/debugging                        |
-| `GET`  | `/api/waiting/current`                   | Get the current waiting number for today                    |
-| `POST` | `/api/waiting/{ticketId}/confirm`        | Confirm a waiting ticket and optionally save a phone number |
-| `GET`  | `/api/waiting/pending-count`             | Count tickets that are not picked up                        |
-| `GET`  | `/api/cook/tickets?status=CONFIRMED`     | List cook tickets by status                                 |
-| `POST` | `/api/cook/tickets/{ticketId}/cooked`    | Mark a ticket as cooked                                     |
-| `POST` | `/api/cook/tickets/{ticketId}/picked-up` | Mark a ticket as picked up                                  |
-| `POST` | `/api/cook/tickets/{ticketId}/reopen`    | Move a ticket back to confirmed                             |
-| `GET`  | `/api/cook/revenue`                      | Get today and total revenue                                 |
-
-## Prerequisites
-
-- Java 8
-- MySQL access
-- Windows PowerShell, Command Prompt, Git Bash, or another shell that can run the Gradle wrapper
-
-## Configuration
-
-Application configuration is in:
-
-```text
-src/main/resources/application.yml
-```
-
-Update these values for your environment:
-
-- `server.port`
-- `spring.datasource.url`
-- `spring.datasource.username`
-- `spring.datasource.password`
-- `spring.jpa.hibernate.ddl-auto`
-
-Do not publish real production database credentials in a public repository. Use local environment-specific configuration for deployment secrets.
-
-## Run Locally
-
-From the project root:
-
-```powershell
-.\gradlew.bat bootRun
-```
-
-On macOS/Linux:
+## Run locally
 
 ```bash
+# MySQL schema & menu seed
+mysql -u root -p < docs/MENU_DB.sql
+# add src/main/resources/application.yml with your MySQL datasource
 ./gradlew bootRun
+open http://localhost:8080/menu
 ```
 
-Open:
+Build a WAR for Tomcat: `./gradlew bootWar`
 
-```text
-http://localhost:8080/
-http://localhost:8080/menu
-http://localhost:8080/cook
-```
-
-## Build
-
-Create a deployable WAR:
-
-```powershell
-.\gradlew.bat clean bootWar
-```
-
-On macOS/Linux:
-
-```bash
-./gradlew clean bootWar
-```
-
-The WAR is configured in `build.gradle` as:
-
-```text
-build/libs/naimkim_1.war
-```
-
-## Test
-
-```powershell
-.\gradlew.bat test
-```
-
-On macOS/Linux:
-
-```bash
-./gradlew test
-```
-
-## Tomcat Deployment
-
-1. Build the WAR with `.\gradlew.bat clean bootWar`.
-2. Upload `build/libs/naimkim_1.war` to the Tomcat `webapps/` directory.
-3. Remove any old expanded `naimkim_1/` folder before redeploying.
-4. Restart Tomcat or wait for auto-deploy.
-5. Open the deployed context:
-
-```text
-https://your-server.example/naimkim_1/
-https://your-server.example/naimkim_1/menu
-https://your-server.example/naimkim_1/cook
-```
-
-## Notes
-
-- Waiting-number business logic uses the `Asia/Seoul` time zone.
-- JPA schema behavior is controlled by `spring.jpa.hibernate.ddl-auto`.
-- If deployed pages do not update after replacing the WAR, clear the expanded Tomcat folder and hard refresh the browser.
+## What I'd improve next
+- Server-sent events instead of polling for the kitchen board
+- Optimistic locking on ticket transitions when several staff use `/cook` at once
