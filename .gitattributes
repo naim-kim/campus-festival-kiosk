@@ -3,4 +3,4 @@
 *.jar binary
 
 # Count templates as documentation so GitHub shows this as a Java project
-*.html linguist-documentation
+*.html linguist-detectable=false
