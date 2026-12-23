@@ -1,3 +1,6 @@
 /gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
+
+# Count templates as documentation so GitHub shows this as a Java project
+*.html linguist-documentation
