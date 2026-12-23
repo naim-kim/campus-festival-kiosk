@@ -1,5 +1,6 @@
 package com.csee.hgu.menu.order.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import javax.persistence.*;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -14,6 +15,7 @@ public class OrderItemEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "order_id", nullable = false)
+    @JsonIgnore
     public OrderEntity order;
 
     @Column(nullable = false, length = 64)
