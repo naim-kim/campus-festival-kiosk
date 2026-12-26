@@ -3,8 +3,10 @@ package com.csee.hgu.menu.cook.api;
 import com.csee.hgu.menu.StatusTransition;
 import com.csee.hgu.menu.cook.api.dto.CookTicketDto;
 import com.csee.hgu.menu.cook.api.dto.CookTicketItemDto;
+import com.csee.hgu.menu.cook.api.dto.PendingOrderDto;
 import com.csee.hgu.menu.order.domain.OrderEntity;
 import com.csee.hgu.menu.order.domain.OrderItemEntity;
+import com.csee.hgu.menu.order.domain.OrderStatus;
 import com.csee.hgu.menu.order.repo.OrderRepository;
 import com.csee.hgu.menu.waiting.domain.WaitingStatus;
 import com.csee.hgu.menu.waiting.domain.WaitingTicketEntity;
@@ -110,6 +112,24 @@ public class CookApiController {
         OrderEntity order = orderRepository.findWithItemsById(ticket.orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "order missing for ticket"));
         return toDto(ticket, order);
+    }
+
+    /** Today's unpaid orders, newest first, for staff to confirm payment. */
+    @GetMapping("/orders/pending")
+    @Transactional(readOnly = true)
+    public List<PendingOrderDto> pendingOrders() {
+        Instant startOfDay = LocalDate.now(KOREA).atStartOfDay(KOREA).toInstant();
+        List<PendingOrderDto> out = new ArrayList<>();
+        for (OrderEntity order : orderRepository
+                .findByStatusAndCreatedAtGreaterThanEqualOrderByIdDesc(OrderStatus.PENDING_PAYMENT, startOfDay)) {
+            PendingOrderDto dto = new PendingOrderDto();
+            dto.orderId = order.id;
+            dto.orderedAt = order.createdAt;
+            dto.totalPrice = order.totalPrice;
+            dto.items = toItemDtos(order);
+            out.add(dto);
+        }
+        return out;
     }
 
     @GetMapping("/revenue")

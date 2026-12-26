@@ -1,6 +1,7 @@
 package com.csee.hgu.menu.waiting.api;
 
 import com.csee.hgu.menu.StatusTransition;
+import com.csee.hgu.menu.order.api.dto.MarkPaidResponse;
 import com.csee.hgu.menu.waiting.api.dto.ConfirmWaitingRequest;
 import com.csee.hgu.menu.waiting.domain.WaitingStatus;
 import com.csee.hgu.menu.waiting.domain.WaitingTicketEntity;
@@ -40,6 +41,14 @@ public class WaitingApiController {
             ticket.phoneNumber = phone.isEmpty() ? null : phone;
         }
         return ticket;
+    }
+
+    /** The customer page polls this: 404 until staff confirm the payment. */
+    @GetMapping("/orders/{orderId}/ticket")
+    public MarkPaidResponse ticketForOrder(@PathVariable Long orderId) {
+        WaitingTicketEntity ticket = waitingTicketRepository.findByOrderId(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ticket not issued"));
+        return new MarkPaidResponse(orderId, ticket.waitingNumber, ticket.id);
     }
 
     @GetMapping("/waiting/pending-count")

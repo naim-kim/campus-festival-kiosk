@@ -376,7 +376,6 @@
       /* Pay screen typography */
       #payScreen .sub { font-size: 18px; font-weight: 900; }
       #payScreen .paySum { font-size: 54px; }
-      #payScreen #paidBtn { padding: 18px 18px; font-size: 20px; border-radius: 18px; }
       .paySum { font-size: 34px; font-weight: 1000; }
       .badge { display: inline-block; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); font-weight: 900; }
       .homeBtn {
@@ -483,7 +482,7 @@
         <div class="panelHeader">
           <div>
             <div class="title">결제</div>
-            <div class="sub">QR 코드를 스캔하고 결제 후 “결제완료”를 눌러주세요</div>
+            <div class="sub">QR 코드를 스캔하고 결제한 뒤 직원에게 주문번호를 보여주세요</div>
           </div>
           <button class="btn" id="closePay">닫기</button>
         </div>
@@ -495,11 +494,12 @@
               <div class="sub">총 주문 금액</div>
               <div class="paySum" id="payTotal">0원</div>
               <div style="height:12px;"></div>
-              <button class="btn primary" id="paidBtn">결제완료</button>
+              <div class="sub">주문번호</div>
+              <div class="paySum" id="payOrderId">-</div>
             </div>
           </div>
             <div class="smallNote">
-              결제완료를 누르면 대기번호가 발급됩니다.
+              직원이 결제를 확인하면 대기번호가 자동으로 발급됩니다.
             </div>
         </div>
       </div>
@@ -990,7 +990,9 @@
             lastOrderId = res.orderId;
             payTotalEl.textContent = fmtWon(res.totalPrice || cartTotal());
             waitingNo2El.textContent = "-";
+            document.getElementById("payOrderId").textContent = res.orderId;
             payScreen.classList.add("show");
+            waitForPayment(res.orderId);
           })
           .catch((e) => {
             alert("주문 생성 실패: " + e.message);
@@ -999,22 +1001,25 @@
 
       document.getElementById("closePay").addEventListener("click", () => payScreen.classList.remove("show"));
 
-      document.getElementById("paidBtn").addEventListener("click", () => {
-        if (!lastOrderId) return;
-        fetch(asset(`/api/orders/${lastOrderId}/paid`), { method: "POST" })
-          .then(async (r) => {
-            if (!r.ok) throw new Error(await r.text());
-            return r.json();
-          })
+      // Staff confirm the payment on /cook; the ticket exists from then on (404 until then).
+      function waitForPayment(orderId) {
+        if (orderId !== lastOrderId || !payScreen.classList.contains("show")) return;
+        fetch(asset(`/api/orders/${orderId}/ticket`))
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
           .then((res) => {
+            if (orderId !== lastOrderId || !payScreen.classList.contains("show")) return;
+            if (!res) {
+              setTimeout(() => waitForPayment(orderId), 2000);
+              return;
+            }
             lastTicketId = res.waitingTicketId;
             lastWaitingNumber = res.waitingNumber;
             payScreen.classList.remove("show");
             refreshWaitingCount();
             waitingScreen.classList.add("show");
-          })
-          .catch((e) => alert("결제완료 처리 실패: " + e.message));
-      });
+          });
+      }
 
       document.getElementById("closeWaiting").addEventListener("click", () => waitingScreen.classList.remove("show"));
 
