@@ -196,6 +196,12 @@
         return lines.join("\n");
       }
 
+      // Customer values (phone, menu, options) are set as text, never through innerHTML.
+      function fillText(card, meta, order) {
+        card.querySelector(".meta").textContent = meta;
+        card.querySelector(".items span").textContent = buildItemLines(order);
+      }
+
       function renderEmpty(container, text) {
         container.innerHTML = "";
         const empty = document.createElement("div");
@@ -218,17 +224,19 @@
             <div class="row">
               <div>
                 <div class="bigNo">${t.waitingNumber}</div>
-                <div class="meta">${timeLabel} 시간: ${timeVal}${t.phoneNumber ? `\n전화: ${t.phoneNumber}` : ""}</div>
+                <div class="meta"></div>
               </div>
               <div style="display:flex; gap:10px; align-items:flex-start;">
                 <span class="pill">${status === "PICKED_UP" ? "완" : (status === "COOKED" ? "조리 완" : "접수 완")}</span>
               </div>
             </div>
-            <div class="items"><b>메뉴</b>\n${buildItemLines(t)}</div>
+            <div class="items"><b>메뉴</b> <span></span></div>
             ${status === "CONFIRMED" ? `<button class="btn ok" data-action="cooked" data-id="${t.ticketId}">조리 완</button>` : ""}
             ${status === "COOKED" ? `<button class="btn ok" data-action="pickedup" data-id="${t.ticketId}">수령 완</button>` : ""}
             ${(status === "COOKED" || status === "PICKED_UP") ? `<button class="btn blue" data-action="reopen" data-id="${t.ticketId}">접수로</button>` : ""}
           `;
+
+          fillText(card, `${timeLabel} 시간: ${timeVal}${t.phoneNumber ? `\n전화: ${t.phoneNumber}` : ""}`, t);
 
           card.querySelectorAll('button[data-action="cooked"]').forEach(btn => {
             btn.addEventListener("click", async () => {
@@ -305,17 +313,19 @@
             <div class="row">
               <div>
                 <div class="bigNo">${t.waitingNumber}</div>
-                <div class="meta">${timeLabel} 시간: ${timeVal}${t.phoneNumber ? `\n전화: ${t.phoneNumber}` : ""}</div>
+                <div class="meta"></div>
               </div>
               <div style="display:flex; gap:10px; align-items:flex-start;">
                 <span class="pill">${pillText}</span>
               </div>
             </div>
-            <div class="items"><b>메뉴</b>\n${buildItemLines(t)}</div>
+            <div class="items"><b>메뉴</b> <span></span></div>
             ${status === "CONFIRMED" ? `<button class="btn ok" data-action="cooked" data-id="${t.ticketId}">조리 완</button>` : ""}
             ${status === "COOKED" ? `<button class="btn ok" data-action="pickedup" data-id="${t.ticketId}">수령 완</button>` : ""}
             ${status === "COOKED" ? `<button class="btn blue" data-action="reopen" data-id="${t.ticketId}">접수로</button>` : ""}
           `;
+
+          fillText(card, `${timeLabel} 시간: ${timeVal}${t.phoneNumber ? `\n전화: ${t.phoneNumber}` : ""}`, t);
 
           // wire actions (same as renderList)
           card.querySelectorAll('button[data-action="cooked"]').forEach(btn => {
