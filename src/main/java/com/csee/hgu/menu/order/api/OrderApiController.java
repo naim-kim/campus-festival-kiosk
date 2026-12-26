@@ -4,6 +4,7 @@ import com.csee.hgu.menu.order.api.dto.CreateOrderItemRequest;
 import com.csee.hgu.menu.order.api.dto.CreateOrderRequest;
 import com.csee.hgu.menu.order.api.dto.CreateOrderResponse;
 import com.csee.hgu.menu.order.api.dto.MarkPaidResponse;
+import com.csee.hgu.menu.order.domain.MenuItem;
 import com.csee.hgu.menu.order.domain.OrderEntity;
 import com.csee.hgu.menu.order.domain.OrderItemEntity;
 import com.csee.hgu.menu.order.domain.OrderItemToppingEntity;
@@ -40,30 +41,43 @@ public class OrderApiController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "items is required");
         }
 
-        int total = 0;
+        long total = 0;
         OrderEntity order = new OrderEntity();
         order.status = OrderStatus.PENDING_PAYMENT;
 
         for (CreateOrderItemRequest itemReq : request.items) {
             validateItem(itemReq);
+            MenuItem menu = MenuItem.findByCode(itemReq.menuCode)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown menuCode"));
+            int unitPrice = menu.price;
             OrderItemEntity item = new OrderItemEntity();
-            item.menuCode = itemReq.menuCode;
-            item.menuName = itemReq.menuName;
-            item.unitPrice = itemReq.unitPrice;
+            item.menuCode = menu.code;
+            item.menuName = menu.displayName;
             item.quantity = itemReq.quantity;
-            item.adeChoice = itemReq.adeChoice;
+            if (itemReq.adeChoice != null && !itemReq.adeChoice.trim().isEmpty()) {
+                item.adeChoice = itemReq.adeChoice.trim();
+                if (!menu.allowsAde(item.adeChoice)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown adeChoice");
+                }
+            }
             if (itemReq.toppings != null) {
                 for (String t : itemReq.toppings) {
                     if (t != null && !t.trim().isEmpty()) {
+                        unitPrice += menu.optionPrice(t.trim())
+                                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown topping"));
                         item.addTopping(new OrderItemToppingEntity(t.trim()));
                     }
                 }
             }
+            item.unitPrice = unitPrice;
             order.addItem(item);
-            total += itemReq.unitPrice * itemReq.quantity;
+            total += (long) unitPrice * itemReq.quantity;
+            if (total > Integer.MAX_VALUE) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "quantity is invalid");
+            }
         }
 
-        order.totalPrice = total;
+        order.totalPrice = (int) total;
         OrderEntity saved = orderRepository.save(order);
         return new CreateOrderResponse(saved.id, saved.totalPrice);
     }
@@ -109,16 +123,10 @@ public class OrderApiController {
         if (item == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "item is required");
         if (item.menuCode == null || item.menuCode.trim().isEmpty())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "menuCode is required");
-        if (item.menuName == null || item.menuName.trim().isEmpty())
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "menuName is required");
-        if (item.unitPrice == null || item.unitPrice < 0)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unitPrice is invalid");
         if (item.quantity == null || item.quantity <= 0)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "quantity is invalid");
         if (item.toppings != null && item.toppings.size() > 10)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "too many toppings");
-        if (item.adeChoice != null && item.adeChoice.length() > 64)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "adeChoice too long");
     }
 }
 

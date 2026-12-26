@@ -34,8 +34,8 @@ class OrderFlowIntegrationTest {
     ObjectMapper json;
 
     private static final String TWO_ITEM_ORDER = "{\"items\":["
-            + "{\"menuCode\":\"set_basic\",\"menuName\":\"Basic set\",\"unitPrice\":8000,\"quantity\":2,\"toppings\":[\"cheese\",\" \"]},"
-            + "{\"menuCode\":\"ade_green\",\"menuName\":\"Green ade\",\"unitPrice\":3000,\"quantity\":1,\"adeChoice\":\"grape\"}"
+            + "{\"menuCode\":\"set_basic\",\"quantity\":2,\"adeChoice\":\"청포도 에이드\",\"toppings\":[\"연유\",\" \"]},"
+            + "{\"menuCode\":\"ade_green\",\"quantity\":1}"
             + "]}";
 
     private long createOrder(String body) throws Exception {
@@ -59,7 +59,7 @@ class OrderFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         JsonNode body = json.readTree(res);
-        assertThat(body.get("totalPrice").asInt()).isEqualTo(8000 * 2 + 3000);
+        assertThat(body.get("totalPrice").asInt()).isEqualTo((5000 + 500) * 2 + 1800);
 
         mvc.perform(get("/api/orders/{id}", body.get("orderId").asLong()))
                 .andExpect(status().isOk())
@@ -73,10 +73,10 @@ class OrderFlowIntegrationTest {
         mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content("{\"items\":[]}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"items\":[{\"menuCode\":\"x\",\"menuName\":\"X\",\"unitPrice\":1000,\"quantity\":0}]}"))
+                        .content("{\"items\":[{\"menuCode\":\"ade_green\",\"quantity\":0}]}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"items\":[{\"menuCode\":\"x\",\"menuName\":\"X\",\"unitPrice\":-1,\"quantity\":1}]}"))
+                        .content("{\"items\":[{\"quantity\":1}]}"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -118,8 +118,8 @@ class OrderFlowIntegrationTest {
         mvc.perform(post("/api/cook/tickets/{id}/picked-up", pickedUp)).andExpect(status().isOk());
 
         mvc.perform(get("/api/cook/revenue")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.todayRevenue").value(19000))
-                .andExpect(jsonPath("$.totalRevenue").value(19000));
+                .andExpect(jsonPath("$.todayRevenue").value(12800))
+                .andExpect(jsonPath("$.totalRevenue").value(12800));
     }
 
     @Test

@@ -563,7 +563,7 @@
     </div>
 
     <script>
-      // ======= Static menu definition (backend 연결은 다음 단계에서) =======
+      // ======= Static menu definition (표시용 — 실제 가격은 서버 MenuItem 기준) =======
       const MENU = {
         set: [
           { id: "set_basic", name: "기본 세트", desc: "미니전2 + 에이드", price: 5000, oldPrice: 5300, type: "SET" },
@@ -607,6 +607,9 @@
 
         cart: [] // { id, name, optionsText, unitPrice, qty }
       };
+
+      const FLAVOR_NAMES = { cheese: "치즈맛", honey: "허니버터맛" };
+      function flavorNames(flavor) { return flavor ? [FLAVOR_NAMES[flavor]] : []; }
 
       function fmtWon(n) { return `${n.toLocaleString("ko-KR")}원`; }
 
@@ -767,7 +770,10 @@
           tops.length ? `토핑: ${tops.map(t=>t.name).join(", ")}` : "토핑: 없음"
         ].join("\n");
         addToCart({
-          id: `set:${base.id}:${ade.id}:${tops.map(t=>t.id).sort().join("+")}`,
+          id: `set:${base.id}:${ade.id}:${state.setFlavor || ""}:${tops.map(t=>t.id).sort().join("+")}`,
+          menuCode: base.id,
+          adeChoice: ade.name,
+          toppings: [...flavorNames(state.setFlavor), ...tops.map(t => t.name)],
           name: base.name,
           optionsText: options,
           unitPrice: unit
@@ -856,7 +862,9 @@
           tops.length ? `토핑: ${tops.map(t=>t.name).join(", ")}` : "토핑: 없음"
         ].join("\n");
         addToCart({
-          id: `jeon:${base.id}:${tops.map(t=>t.id).sort().join("+")}`,
+          id: `jeon:${base.id}:${state.jeonFlavor || ""}:${tops.map(t=>t.id).sort().join("+")}`,
+          menuCode: base.id,
+          toppings: [...flavorNames(state.jeonFlavor), ...tops.map(t => t.name)],
           name: base.name,
           optionsText: options,
           unitPrice: unit
@@ -872,6 +880,7 @@
           onClick: (item) => {
             addToCart({
               id: `ade:${item.id}`,
+              menuCode: item.id,
               name: item.name,
               optionsText: "",
               unitPrice: item.price
@@ -961,13 +970,10 @@
         // create order in backend
         const payload = {
           items: state.cart.map(it => ({
-            menuCode: it.id.split(":")[0] + "_" + it.id.split(":")[1], // best-effort code
-            menuName: it.name,
-            unitPrice: it.unitPrice,
+            menuCode: it.menuCode,
             quantity: it.qty,
-            adeChoice: (it.optionsText || "").includes("에이드:") ? (it.optionsText.split("\n")[0].replace("에이드:","").trim()) : null,
-            toppings: (it.optionsText || "").includes("토핑:") ? (it.optionsText.split("\n").find(l=>l.startsWith("토핑:")) || "토핑: 없음")
-              .replace("토핑:","").split(",").map(s=>s.trim()).filter(s=>s && s!=="없음") : []
+            adeChoice: it.adeChoice || null,
+            toppings: it.toppings || []
           }))
         };
 
@@ -1117,6 +1123,7 @@
             taps = 0;
             addToCart({
               id: `easter:0won:${Date.now()}`,
+              menuCode: "easter_0won",
               name: "테스트 (0원)",
               optionsText: "이스터에그",
               unitPrice: 0
