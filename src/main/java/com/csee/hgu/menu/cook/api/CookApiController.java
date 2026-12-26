@@ -146,8 +146,13 @@ public class CookApiController {
         dto.phoneNumber = ticket.phoneNumber;
         dto.totalPrice = order.totalPrice == null ? 0 : order.totalPrice;
 
-        dto.items = order.items.stream().map(CookApiController::toItemDto).collect(Collectors.toList());
+        dto.items = toItemDtos(order);
         return dto;
+    }
+
+    private static List<CookTicketItemDto> toItemDtos(OrderEntity order) {
+        // distinct: the items+toppings join repeats an item once per topping
+        return order.items.stream().distinct().map(CookApiController::toItemDto).collect(Collectors.toList());
     }
 
     private static CookTicketItemDto toItemDto(OrderItemEntity item) {
