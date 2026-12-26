@@ -1,5 +1,6 @@
 package com.csee.hgu.menu.order.api;
 
+import com.csee.hgu.menu.StatusTransition;
 import com.csee.hgu.menu.order.api.dto.CreateOrderItemRequest;
 import com.csee.hgu.menu.order.api.dto.CreateOrderRequest;
 import com.csee.hgu.menu.order.api.dto.CreateOrderResponse;
@@ -12,6 +13,7 @@ import com.csee.hgu.menu.order.domain.OrderStatus;
 import com.csee.hgu.menu.order.repo.OrderRepository;
 import com.csee.hgu.menu.waiting.domain.WaitingTicketEntity;
 import com.csee.hgu.menu.waiting.repo.WaitingTicketRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -85,14 +87,11 @@ public class OrderApiController {
     @PostMapping("/orders/{orderId}/paid")
     @Transactional
     public MarkPaidResponse markPaid(@PathVariable Long orderId) {
-        OrderEntity order = orderRepository.findById(orderId)
+        // locked, so a second request for the same order waits here and then sees PAID
+        OrderEntity order = orderRepository.findForUpdateById(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "order not found"));
 
-        if (order.status == OrderStatus.CANCELLED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "order cancelled");
-        }
-
-        order.status = OrderStatus.PAID;
+        order.status = StatusTransition.PAY.from(order.status);
 
         LocalDate businessDate = LocalDate.now(KOREA);
         int next = waitingTicketRepository.findMaxWaitingNumberForDate(businessDate) + 1;
@@ -102,7 +101,13 @@ public class OrderApiController {
         ticket.businessDate = businessDate;
         ticket.waitingNumber = next;
         ticket.status = com.csee.hgu.menu.waiting.domain.WaitingStatus.CONFIRMED;
-        WaitingTicketEntity savedTicket = waitingTicketRepository.save(ticket);
+        WaitingTicketEntity savedTicket;
+        try {
+            savedTicket = waitingTicketRepository.saveAndFlush(ticket);
+        } catch (DataIntegrityViolationException e) {
+            // unique order_id, or another order took the same waiting number: nothing is saved, staff can retry
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "ticket was not issued, try again");
+        }
 
         return new MarkPaidResponse(order.id, savedTicket.waitingNumber, savedTicket.id);
     }

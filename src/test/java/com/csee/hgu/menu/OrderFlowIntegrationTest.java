@@ -115,6 +115,7 @@ class OrderFlowIntegrationTest {
         long pickedUp = markPaid(createOrder(TWO_ITEM_ORDER)).get("waitingTicketId").asLong();
         markPaid(createOrder(TWO_ITEM_ORDER)); // paid but still waiting
 
+        mvc.perform(post("/api/cook/tickets/{id}/cooked", pickedUp)).andExpect(status().isOk());
         mvc.perform(post("/api/cook/tickets/{id}/picked-up", pickedUp)).andExpect(status().isOk());
 
         mvc.perform(get("/api/cook/revenue")).andExpect(status().isOk())

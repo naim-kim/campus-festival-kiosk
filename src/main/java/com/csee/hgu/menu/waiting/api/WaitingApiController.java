@@ -1,5 +1,6 @@
 package com.csee.hgu.menu.waiting.api;
 
+import com.csee.hgu.menu.StatusTransition;
 import com.csee.hgu.menu.waiting.api.dto.ConfirmWaitingRequest;
 import com.csee.hgu.menu.waiting.domain.WaitingStatus;
 import com.csee.hgu.menu.waiting.domain.WaitingTicketEntity;
@@ -29,9 +30,7 @@ public class WaitingApiController {
         WaitingTicketEntity ticket = waitingTicketRepository.findById(ticketId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ticket not found"));
 
-        if (ticket.status == WaitingStatus.CANCELLED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "ticket cancelled");
-        }
+        ticket.status = StatusTransition.CONFIRM.from(ticket.status);
 
         if (req != null && req.phoneNumber != null) {
             String phone = req.phoneNumber.trim();
@@ -40,8 +39,6 @@ public class WaitingApiController {
             }
             ticket.phoneNumber = phone.isEmpty() ? null : phone;
         }
-
-        ticket.status = WaitingStatus.CONFIRMED;
         return ticket;
     }
 

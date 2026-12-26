@@ -1080,7 +1080,7 @@
             state.cart = [];
             renderCart();
           })
-          .catch((e) => alert("웨이팅 저장 실패: " + e.message));
+          .catch((e) => alert(`전화번호 저장 실패 (내 번호 ${lastWaitingNumber}번): ` + e.message));
       });
 
       function goHomeRefresh() {

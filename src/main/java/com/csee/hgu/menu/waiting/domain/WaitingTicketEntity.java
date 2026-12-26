@@ -7,7 +7,10 @@ import java.time.LocalDate;
 @Entity
 @Table(
         name = "waiting_tickets",
-        uniqueConstraints = @UniqueConstraint(name = "uk_waiting_date_number", columnNames = {"business_date", "waiting_number"})
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_waiting_date_number", columnNames = {"business_date", "waiting_number"}),
+                @UniqueConstraint(name = "uk_waiting_order_id", columnNames = "order_id")
+        }
 )
 public class WaitingTicketEntity {
 
