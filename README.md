@@ -26,19 +26,25 @@ Paper tickets and shouting numbers don't scale at a busy festival booth. Custome
 Customer (/menu)          Staff (/cook)
      │ POST /api/orders
      ▼
- PENDING_PAYMENT ──(staff confirms payment)──▶ PAID
+ PENDING_PAYMENT ──(staff press "결제 확인")──▶ PAID
                                                │ issues waiting ticket
                                                ▼
- ISSUED ─▶ CONFIRMED ─▶ COOKED ─▶ PICKED_UP
-                           │
-                           └─ "조리완" opens the phone's SMS app with the
-                              customer's number + a pickup message pre-filled
+             CONFIRMED ─▶ COOKED ─▶ PICKED_UP
+                 ▲           │          │
+                 └── reopen ─┴──────────┘
 ```
 
+- The customer pays by QR and shows the order number; the page picks up the waiting number once staff confirm
+- "조리 완" opens a dialog that can text the customer a pre-filled pickup message
+- Status changes are defined in one place (`StatusTransition`); anything else returns `409`
+- One ticket per order, enforced by a row lock and a unique key on `order_id`
+- The server prices orders from its own menu (`MenuItem`) and rejects options that are not on it
 - Orders with toppings (`Order → OrderItem → OrderItemTopping`), transactional state changes
-- Tickets can be **reopened** if picked up by mistake
+- Cooked or picked-up tickets can be **reopened** after a mistake
 - **Revenue** view for the booth (`GET /api/cook/revenue`)
 - Global API exception handler with a consistent error body
+
+The staff payment step, the `409` checks, the one-ticket rule and server-side prices were added after the festival (December 2026). In the May 2026 code, the customer page marked its own order as paid.
 
 ## API
 
@@ -46,10 +52,12 @@ Customer (/menu)          Staff (/cook)
 |---|---|---|
 | `POST` | `/api/orders` | Create order |
 | `GET` | `/api/orders/{orderId}` | Order detail |
-| `POST` | `/api/orders/{orderId}/paid` | Mark paid → issue waiting ticket |
+| `GET` | `/api/orders/{orderId}/ticket` | Waiting ticket (`404` until paid) |
+| `POST` | `/api/orders/{orderId}/paid` | Staff confirm payment → issue waiting ticket |
 | `GET` | `/api/waiting/current` · `/api/waiting/pending-count` | Current number / queue size |
-| `POST` | `/api/waiting/{ticketId}/confirm` | Kitchen accepts ticket |
-| `GET` | `/api/cook/tickets` | Kitchen board |
+| `POST` | `/api/waiting/{ticketId}/confirm` | Save the customer's phone number (optional) |
+| `GET` | `/api/cook/orders/pending` | Today's unpaid orders |
+| `GET` | `/api/cook/tickets?status=` | Kitchen board |
 | `POST` | `/api/cook/tickets/{id}/cooked` · `/picked-up` · `/reopen` | Ticket transitions |
 | `GET` | `/api/cook/revenue` | Sales summary |
 
@@ -58,8 +66,9 @@ Swagger UI: `/swagger-ui/index.html`
 ## Run locally
 
 ```bash
-# MySQL schema & menu seed
-mysql -u root -p < docs/MENU_DB.sql
+# MySQL schema
+mysql -u root -p -e "CREATE DATABASE menu DEFAULT CHARACTER SET utf8mb4"
+mysql -u root -p menu < docs/MENU_DB.sql
 # add src/main/resources/application.yml with your MySQL datasource
 ./gradlew bootRun
 open http://localhost:8080/menu
@@ -68,5 +77,7 @@ open http://localhost:8080/menu
 Build a WAR for Tomcat: `./gradlew bootWar`
 
 ## What I'd improve next
-- Server-sent events instead of polling for the kitchen board
+- Login for staff pages and endpoints (there is none today)
+- Server-sent events instead of manual refresh for the kitchen board
+- Load the menu page from the server menu instead of a second copy in `menu.html`
 - Optimistic locking on ticket transitions when several staff use `/cook` at once
