@@ -1,5 +1,6 @@
 package com.csee.hgu.menu.cook.api;
 
+import com.csee.hgu.menu.StatusTransition;
 import com.csee.hgu.menu.cook.api.dto.CookTicketDto;
 import com.csee.hgu.menu.cook.api.dto.CookTicketItemDto;
 import com.csee.hgu.menu.order.domain.OrderEntity;
@@ -72,11 +73,7 @@ public class CookApiController {
         WaitingTicketEntity ticket = waitingTicketRepository.findById(ticketId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ticket not found"));
 
-        if (ticket.status == WaitingStatus.CANCELLED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "ticket cancelled");
-        }
-
-        ticket.status = WaitingStatus.COOKED;
+        ticket.status = StatusTransition.COOK.from(ticket.status);
         ticket.completedAt = Instant.now();
 
         OrderEntity order = orderRepository.findWithItemsById(ticket.orderId)
@@ -91,11 +88,7 @@ public class CookApiController {
         WaitingTicketEntity ticket = waitingTicketRepository.findById(ticketId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ticket not found"));
 
-        if (ticket.status == WaitingStatus.CANCELLED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "ticket cancelled");
-        }
-
-        ticket.status = WaitingStatus.PICKED_UP;
+        ticket.status = StatusTransition.PICK_UP.from(ticket.status);
         if (ticket.completedAt == null) {
             ticket.completedAt = Instant.now();
         }
@@ -111,11 +104,7 @@ public class CookApiController {
         WaitingTicketEntity ticket = waitingTicketRepository.findById(ticketId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ticket not found"));
 
-        if (ticket.status == WaitingStatus.CANCELLED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "ticket cancelled");
-        }
-
-        ticket.status = WaitingStatus.CONFIRMED;
+        ticket.status = StatusTransition.REOPEN.from(ticket.status);
         ticket.completedAt = null;
 
         OrderEntity order = orderRepository.findWithItemsById(ticket.orderId)

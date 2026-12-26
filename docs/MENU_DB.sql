@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS waiting_tickets (
   created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),
   UNIQUE KEY uk_waiting_date_number (business_date, waiting_number),
-  KEY idx_waiting_order_id (order_id),
+  UNIQUE KEY uk_waiting_order_id (order_id),
   KEY idx_waiting_date (business_date),
   CONSTRAINT fk_waiting_order
     FOREIGN KEY (order_id) REFERENCES orders(id)
@@ -65,6 +65,9 @@ CREATE TABLE IF NOT EXISTS waiting_tickets (
 
 -- If you already created waiting_tickets, apply:
 -- ALTER TABLE waiting_tickets ADD COLUMN completed_at TIMESTAMP(6) NULL;
+-- One ticket per order. Fails if an order already has two tickets, so check first:
+-- SELECT order_id, COUNT(*) FROM waiting_tickets GROUP BY order_id HAVING COUNT(*) > 1;
+-- ALTER TABLE waiting_tickets ADD UNIQUE KEY uk_waiting_order_id (order_id), DROP KEY idx_waiting_order_id;
 
 -- Helpful queries:
 -- 오늘 웨이팅 현황
