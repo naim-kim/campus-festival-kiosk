@@ -124,6 +124,27 @@ class OrderFlowIntegrationTest {
     }
 
     @Test
+    @DisplayName("Staff see the unpaid order; the customer gets a ticket only after staff confirm payment")
+    void staffConfirmPayment() throws Exception {
+        long orderId = createOrder(TWO_ITEM_ORDER);
+
+        mvc.perform(get("/api/orders/{id}/ticket", orderId)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/cook/orders/pending")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].orderId").value(orderId))
+                .andExpect(jsonPath("$[0].totalPrice").value(12800))
+                .andExpect(jsonPath("$[0].items.length()").value(2));
+
+        long ticketId = markPaid(orderId).get("waitingTicketId").asLong();
+
+        mvc.perform(get("/api/orders/{id}/ticket", orderId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.waitingTicketId").value(ticketId))
+                .andExpect(jsonPath("$.waitingNumber").value(1));
+        mvc.perform(get("/api/cook/orders/pending")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     @DisplayName("Unknown orders and tickets return 404")
     void unknownIdsReturn404() throws Exception {
         mvc.perform(post("/api/orders/{id}/paid", 9999)).andExpect(status().isNotFound());

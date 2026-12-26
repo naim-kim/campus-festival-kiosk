@@ -293,9 +293,43 @@
         }
       }
 
-      function renderActive(tickets) {
+      function renderPending(orders) {
+        for (const o of orders) {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML = `
+            <div class="row">
+              <div>
+                <div class="bigNo">#${o.orderId}</div>
+                <div class="meta"></div>
+              </div>
+              <span class="pill">결제 대기</span>
+            </div>
+            <div class="items"><b>메뉴</b> <span></span></div>
+            <button class="btn ok">결제 확인</button>
+          `;
+          fillText(card, `주문 시간: ${fmtTime(o.orderedAt)}\n금액: ${o.totalPrice.toLocaleString("ko-KR")}원`, o);
+          const btn = card.querySelector("button");
+          btn.addEventListener("click", async () => {
+            btn.disabled = true;
+            try {
+              await fetch(api(`/api/orders/${o.orderId}/paid`), { method: "POST" })
+                .then(r => r.ok ? r.json() : r.text().then(t => Promise.reject(t)));
+              await load();
+            } catch (e) {
+              alert("결제 확인 실패: " + e);
+            } finally {
+              btn.disabled = false;
+            }
+          });
+          activeListEl.appendChild(card);
+        }
+      }
+
+      function renderActive(pending, tickets) {
         activeListEl.innerHTML = "";
-        if (!tickets.length) {
+        renderPending(pending);
+        if (!pending.length && !tickets.length) {
           renderEmpty(activeListEl, "표시할 주문이 없습니다.");
           return;
         }
@@ -404,7 +438,8 @@
 
         if (currentView === "ACTIVE") {
           subline.textContent = "오늘 주문 · 수동 새로고침";
-          const [confirmed, cooked] = await Promise.all([
+          const [pending, confirmed, cooked] = await Promise.all([
+            fetch(api(`/api/cook/orders/pending`)).then(r => r.ok ? r.json() : r.text().then(t => Promise.reject(t))),
             fetch(api(`/api/cook/tickets?status=CONFIRMED`)).then(r => r.ok ? r.json() : r.text().then(t => Promise.reject(t))),
             fetch(api(`/api/cook/tickets?status=COOKED`)).then(r => r.ok ? r.json() : r.text().then(t => Promise.reject(t))),
           ]);
@@ -414,7 +449,7 @@
           // show COOKED first, then CONFIRMED; within each, by waitingNumber asc
           cookedTagged.sort((a,b) => (a.waitingNumber||0) - (b.waitingNumber||0));
           confirmedTagged.sort((a,b) => (a.waitingNumber||0) - (b.waitingNumber||0));
-          renderActive([...cookedTagged, ...confirmedTagged]);
+          renderActive(pending || [], [...cookedTagged, ...confirmedTagged]);
           return;
         }
 

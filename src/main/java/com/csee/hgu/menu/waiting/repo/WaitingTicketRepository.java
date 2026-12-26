@@ -6,12 +6,15 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
+import java.util.Optional;
 import java.time.LocalDate;
 
 public interface WaitingTicketRepository extends JpaRepository<WaitingTicketEntity, Long> {
 
     @Query("select coalesce(max(w.waitingNumber), 0) from WaitingTicketEntity w where w.businessDate = ?1")
     int findMaxWaitingNumberForDate(LocalDate businessDate);
+
+    Optional<WaitingTicketEntity> findByOrderId(Long orderId);
 
     List<WaitingTicketEntity> findByBusinessDateAndStatusOrderByWaitingNumberAsc(LocalDate businessDate, WaitingStatus status);
 
