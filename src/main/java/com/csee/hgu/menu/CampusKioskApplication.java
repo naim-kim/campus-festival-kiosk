@@ -4,10 +4,10 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class MileageApplication {
+public class CampusKioskApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(MileageApplication.class, args);
+		SpringApplication.run(CampusKioskApplication.class, args);
 	}
 
 }
