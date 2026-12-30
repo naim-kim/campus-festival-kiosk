@@ -16,9 +16,13 @@ Built the core flow in one day before the festival, then ran it at our booth for
 
 Paper tickets and shouting numbers don't scale at a busy festival booth. Customers order from their phone, get a waiting number once paid, and staff run the kitchen from one dashboard — and can text the customer when the food is ready.
 
-| Customer menu | Waiting number | Kitchen dashboard | Pickup SMS |
-|---|---|---|---|
-| <img src="docs/screenshots/customer-menu.png" width="200"> | <img src="docs/screenshots/waiting-number.png" width="200"> | <img src="docs/screenshots/cook-dashboard.png" width="200"> | <img src="docs/screenshots/customer-message.png" width="200"> |
+![Customer flow on a phone: menu, payment, waiting, order number](docs/screenshots/customer-flow-phone.png)
+
+| Menu and cart (desktop) | Kitchen board and pickup SMS (staff phone) |
+|---|---|
+| <img src="docs/screenshots/menu-cart-desktop.png" width="420"> | <img src="docs/screenshots/kitchen-board-phone.png" width="420"> |
+
+<sub>Screenshots from a local run with sample orders. The payment QR is a placeholder.</sub>
 
 ## How it works
 
