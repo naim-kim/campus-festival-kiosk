@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="app-base" th:content="@{/}" content="/" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8C%BD%3C/text%3E%3C/svg%3E" />
     <title>메뉴 주문</title>
     <style>
       :root {
@@ -243,6 +244,7 @@
         padding: 14px;
       }
       .fullScreen.show { display: flex; }
+      .fullScreen { z-index: 50; }
       .fullScreen.fullBleed { padding: 0; }
       .dialog {
         width: min(980px, 100%);
@@ -383,6 +385,57 @@
         right: 14px;
         bottom: 14px;
         z-index: 20;
+      }
+      .qrMissing {
+        width: min(50vw, 520px);
+        height: min(50vw, 520px);
+        border-radius: 14px;
+        border: 2px dashed var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: var(--muted);
+        font-weight: 900;
+        padding: 16px;
+      }
+
+      /* Full-bleed waiting screen fills the whole height */
+      .dialog.fullBleed .dialogBody { min-height: 100%; }
+      #waitingScreen .dialogRight { grid-template-rows: none; align-content: center; }
+
+      /* Phones: stack the menu and keep the cart at the bottom */
+      @media (max-width: 760px) {
+        .app {
+          height: auto;
+          min-height: 100vh;
+          grid-template-columns: 1fr;
+          padding: 10px;
+          gap: 10px;
+          align-content: start;
+        }
+        .panel { overflow: visible; }
+        .panel > .content { overflow: visible; }
+        .panelHeader { flex-wrap: wrap; }
+        .grid.cols3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .cardBtn { min-height: 0; }
+        .sparkle.s2, .sparkle.sRight { display: none; }
+        aside.panel {
+          position: sticky !important;
+          bottom: 10px;
+          z-index: 10;
+          max-height: 55vh;
+          overflow: hidden;
+        }
+        aside.panel > .content { overflow: auto; max-height: 24vh; }
+        aside.panel > .content:has(.cartList:empty) { display: none; }
+        .dialogBody { grid-template-columns: 1fr; }
+        .dialog.fullBleed { overflow: auto; }
+        #payScreen img.qr, .qrMissing { width: min(80vw, 360px); height: min(80vw, 360px); }
+        #payScreen .paySum { font-size: 40px; }
+        .doneTitle { font-size: 32px; }
+        .doneNo { font-size: 96px; }
+        .doneHint { font-size: 28px; }
       }
     </style>
   </head>
@@ -1096,7 +1149,15 @@
       document.getElementById("homeBtnTop").addEventListener("click", goHomeRefresh);
 
       // init
-      document.getElementById("qrImg").src = asset("/assets/pay.png");
+      // pay.png is the booth's payment QR and is not in the repo (.gitignore); show a note when it is missing
+      const qrImg = document.getElementById("qrImg");
+      qrImg.addEventListener("error", () => {
+        const note = document.createElement("div");
+        note.className = "qrMissing";
+        note.textContent = "결제 QR 이미지가 없습니다 (static/assets/pay.png)";
+        qrImg.replaceWith(note);
+      }, { once: true });
+      qrImg.src = asset("/assets/pay.png");
       const characters = [
         "/assets/character/character_holdingCorn.svg",
         "/assets/character/character_thumbsUp.svg",
